@@ -269,22 +269,21 @@ This is an unpublished development build. In particular:
 Do not use this README as a claim that the extension is already available in the Chrome Web Store.
 
 ---
+## Development Status
 
-## Before public release
+PromptEd is currently in active development and is not yet
+available on the Chrome Web Store.
 
-- [ ] Verify prompt enhancement and final submission on ChatGPT.
-- [ ] Verify prompt enhancement and final submission on Gemini.
-- [ ] Verify prompt enhancement and final submission on Claude.
-- [ ] Confirm Learning Mode off leaves normal submission unchanged.
-- [ ] Confirm enhancement failures do not silently submit the original prompt.
-- [ ] Test Shift+Enter, duplicate-send prevention, and rapid submissions.
-- [ ] Deploy the backend to a stable HTTPS host.
-- [ ] Configure production environment variables and OAuth callbacks.
-- [ ] Update extension backend URLs and host permissions for production.
-- [ ] Review authentication, permissions, and prompt-data handling.
-- [ ] Publish a privacy policy and accurate store listing.
-- [ ] Test the packaged extension in a clean Chrome profile.
-- [ ] Complete Chrome Web Store developer registration and review requirements.
+The extension is being tested locally across supported AI
+platforms to ensure reliable prompt enhancement and submission.
+
+We are working towards:
+- Reliable integration with ChatGPT, Gemini, and Claude.
+- A smooth prompt enhancement experience.
+- Secure authentication and prompt handling.
+- A stable, production-ready browser extension.
+
+Community feedback and testing suggestions are welcome.
 
 ---
 
