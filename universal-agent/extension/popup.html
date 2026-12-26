@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Learning Layer</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <h1>AI Learning Layer</h1>
+        <span id="backendStatus" class="badge">Checking...</span>
+      </header>
+
+      <label class="row">
+        <span>Learning Mode</span>
+        <input type="checkbox" id="learningModeToggle" />
+      </label>
+
+      <div class="field">
+        <label for="strategySelect">Strategy</label>
+        <select id="strategySelect">
+          <option value="auto">Auto-detect</option>
+          <option value="socratic">Socratic Mode</option>
+          <option value="coding">Coding Mode</option>
+          <option value="study">Study Mode</option>
+          <option value="explain">Explain Mode</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="backendUrlInput">Backend URL</label>
+        <input
+          type="text"
+          id="backendUrlInput"
+          value="http://localhost:3001"
+        />
+      </div>
+
+      <div class="field">
+        <label for="testPromptInput">Test Prompt Transformation</label>
+        <textarea
+          id="testPromptInput"
+          rows="2"
+          placeholder="Enter a prompt to preview..."
+        ></textarea>
+        <button id="transformBtn" type="button">Transform Prompt</button>
+        <pre id="transformOutput" class="output hidden"></pre>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

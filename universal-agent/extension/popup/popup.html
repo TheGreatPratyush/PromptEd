@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Learning Layer</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div>
+          <h1>AI Learning Layer</h1>
+          <p id="accountText" class="subtitle">Checking connection...</p>
+        </div>
+        <span id="connBadge" class="badge">...</span>
+      </header>
+
+      <label class="row">
+        <span>Learning Layer</span>
+        <input type="checkbox" id="enabledToggle" />
+      </label>
+
+      <div class="info-row">
+        <span class="label">Current Website</span>
+        <span id="siteStatus" class="value">Checking...</span>
+      </div>
+
+      <div class="field">
+        <label for="strategySelect">Enhancement Strategy</label>
+        <select id="strategySelect">
+          <option value="auto">Auto Enhance</option>
+          <option value="coding">Coding</option>
+          <option value="study">Study</option>
+          <option value="research">Research</option>
+          <option value="writing">Writing</option>
+          <option value="socratic">Socratic</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="backendUrlInput">Backend URL</label>
+        <input type="text" id="backendUrlInput" value="http://localhost:3001" />
+      </div>
+
+      <div class="actions">
+        <button id="authBtn" type="button" class="btn-primary">
+          Connect ChatGPT
+        </button>
+        <button id="logoutBtn" type="button" class="btn-secondary hidden">
+          Sign out
+        </button>
+      </div>
+    </div>
+
+    <script src="../shared/messages.js"></script>
+    <script src="../shared/settings.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "AI Learning Layer",
+  "version": "1.0.0",
+  "description": "Universal prompt-enhancement layer for ChatGPT, Gemini, and Claude powered by your connected ChatGPT account.",
+  "permissions": ["storage", "activeTab", "tabs"],
+  "host_permissions": [
+    "http://localhost:3001/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://gemini.google.com/*",
+    "https://claude.ai/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "AI Learning Layer"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://gemini.google.com/*",
+        "https://claude.ai/*"
+      ],
+      "js": [
+        "shared/messages.js",
+        "content/adapters/chatgpt.js",
+        "content/adapters/gemini.js",
+        "content/adapters/claude.js",
+        "content/detector.js",
+        "content/submission-handler.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
