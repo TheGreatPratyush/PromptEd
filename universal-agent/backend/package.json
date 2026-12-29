@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "oauth-helper": "node oauth-helper.js",
     "test": "node --test tests/oauth.test.js tests/learning.test.js tests/multiuser.test.js"
   },
   "dependencies": {

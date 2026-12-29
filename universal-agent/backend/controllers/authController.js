@@ -29,6 +29,18 @@ async function initiateOpenAIAuth(req, res, next) {
   }
 }
 
+async function exchangeCallback(req, res, next) {
+  try {
+    const result = await openaiService.handleOAuthCallback(req.body || {});
+    res.json({
+      success: true,
+      planUsageEnabled: result.planUsageEnabled,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function logout(req, res, next) {
   try {
     const result = await openaiService.logoutUser({
@@ -43,5 +55,6 @@ async function logout(req, res, next) {
 module.exports = {
   getStatus,
   initiateOpenAIAuth,
+  exchangeCallback,
   logout,
 };
