@@ -1,13 +1,15 @@
 const crypto = require('crypto');
 const hostId = require('./host');
 
-const REDIRECT_URI = 'http://127.0.0.1:1455/auth/callback';
+const REDIRECT_URI =
+  process.env.OAUTH_REDIRECT_URI || 'http://127.0.0.1:1455/auth/callback';
 const OAUTH_ISSUER = 'https://auth.openai.com';
 const TOKEN_ENDPOINT = 'https://auth.openai.com/api/accounts/oauth/token';
 const AUTHORIZE_ENDPOINT = 'https://auth.openai.com/api/accounts/authorize';
 const JWKS_URI = 'https://auth.openai.com/.well-known/jwks.json';
 const RESOURCE_URI = 'https://api.openai.com/v1';
-const DYNAMIC_CLIENT_ID = 'dynamic_agent_client';
+const DYNAMIC_CLIENT_ID =
+  process.env.OPENAI_CLIENT_ID || 'dynamic_agent_client';
 const DEFAULT_SCOPE =
   'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct';
 

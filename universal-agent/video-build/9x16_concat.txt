@@ -1,0 +1,6 @@
+file '/Users/pratyushgupta/Desktop/gptIntegration/universal-agent/video-build/9x16_c0.mp4'
+file '/Users/pratyushgupta/Desktop/gptIntegration/universal-agent/video-build/9x16_c1.mp4'
+file '/Users/pratyushgupta/Desktop/gptIntegration/universal-agent/video-build/9x16_c2.mp4'
+file '/Users/pratyushgupta/Desktop/gptIntegration/universal-agent/video-build/9x16_demo.mp4'
+file '/Users/pratyushgupta/Desktop/gptIntegration/universal-agent/video-build/9x16_c3.mp4'
+file '/Users/pratyushgupta/Desktop/gptIntegration/universal-agent/video-build/9x16_c4.mp4'

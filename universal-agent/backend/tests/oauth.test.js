@@ -256,14 +256,14 @@ describe('Sign in with ChatGPT Integration', () => {
     assert.equal(result.sub, 'user_123');
     assert.equal(result.planUsageEnabled, true);
 
-    const credPath = credentialStore.getCredentialFilePath('issued_client_123', tmpDir);
+    const credPath = credentialStore.getSessionFilePath(result.sessionId, tmpDir);
     const mode = fs.statSync(credPath).mode & 0o777;
     assert.equal(mode, 0o600);
   });
 
   it('11. Refreshes tokens and persists rotating refresh token', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-test-'));
-    const account = credentialStore.saveAccount(
+    const account = await credentialStore.saveSession(
       {
         sub: 'user_123',
         email: 'user@example.com',
@@ -275,7 +275,7 @@ describe('Sign in with ChatGPT Integration', () => {
         expiresAt: Date.now() - 1000,
         grantedScopes: ['openid', 'chatgpt.tokens.use.direct'],
       },
-      tmpDir
+      { baseDir: tmpDir, forceLocal: true }
     );
 
     const mockFetch = async () => ({
@@ -290,19 +290,23 @@ describe('Sign in with ChatGPT Integration', () => {
     const updated = await openaiService.refreshAccessToken(account, {
       fetchImpl: mockFetch,
       baseDir: tmpDir,
+      forceLocal: true,
     });
 
     assert.equal(updated.accessToken, 'access_new');
     assert.equal(updated.refreshToken, 'refresh_new');
 
-    const stored = credentialStore.getAccount('issued_client_123', tmpDir);
+    const stored = await credentialStore.getSession(account.sessionId, {
+      baseDir: tmpDir,
+      forceLocal: true,
+    });
     assert.equal(stored.accessToken, 'access_new');
     assert.equal(stored.refreshToken, 'refresh_new');
   });
 
   it('12. Discovers models filtered to visibility === "list"', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-test-'));
-    credentialStore.saveAccount(
+    const session = await credentialStore.saveSession(
       {
         sub: 'user_123',
         clientId: 'issued_client_123',
@@ -313,7 +317,7 @@ describe('Sign in with ChatGPT Integration', () => {
         expiresAt: Date.now() + 3600 * 1000,
         grantedScopes: ['openid', 'chatgpt.tokens.use.direct'],
       },
-      tmpDir
+      { baseDir: tmpDir, forceLocal: true }
     );
 
     const mockFetch = async () => ({
@@ -329,6 +333,8 @@ describe('Sign in with ChatGPT Integration', () => {
     const models = await openaiService.listModels({
       fetchImpl: mockFetch,
       baseDir: tmpDir,
+      sessionId: session.sessionId,
+      forceLocal: true,
     });
 
     assert.deepEqual(models, [{ slug: 'gpt-4o', display_name: 'GPT-4o' }]);
@@ -336,7 +342,7 @@ describe('Sign in with ChatGPT Integration', () => {
 
   it('13. Sends successful Responses API request', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-test-'));
-    credentialStore.saveAccount(
+    const session = await credentialStore.saveSession(
       {
         sub: 'user_123',
         clientId: 'issued_client_123',
@@ -347,7 +353,7 @@ describe('Sign in with ChatGPT Integration', () => {
         expiresAt: Date.now() + 3600 * 1000,
         grantedScopes: ['openid', 'chatgpt.tokens.use.direct'],
       },
-      tmpDir
+      { baseDir: tmpDir, forceLocal: true }
     );
 
     const mockFetch = async (_url, options) => {
@@ -368,6 +374,8 @@ describe('Sign in with ChatGPT Integration', () => {
     const res = await openaiService.sendMessageToGPT('Hello', 'gpt-4o', {
       fetchImpl: mockFetch,
       baseDir: tmpDir,
+      sessionId: session.sessionId,
+      forceLocal: true,
     });
 
     assert.equal(res.success, true);
@@ -378,14 +386,14 @@ describe('Sign in with ChatGPT Integration', () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-test-'));
 
     await assert.rejects(
-      () => openaiService.getValidAccount({ baseDir: tmpDir }),
+      () => openaiService.getValidAccount({ baseDir: tmpDir, forceLocal: true }),
       /Not connected/
     );
   });
 
   it('15. Returns sanitized connection status without tokens', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-test-'));
-    credentialStore.saveAccount(
+    const session = await credentialStore.saveSession(
       {
         sub: 'user_123',
         email: 'user@example.com',
@@ -397,10 +405,14 @@ describe('Sign in with ChatGPT Integration', () => {
         expiresAt: Date.now() + 3600 * 1000,
         grantedScopes: ['openid', 'chatgpt.tokens.use.direct'],
       },
-      tmpDir
+      { baseDir: tmpDir, forceLocal: true }
     );
 
-    const status = await openaiService.getAuthenticatedUser(tmpDir);
+    const status = await openaiService.getAuthenticatedUser({
+      baseDir: tmpDir,
+      sessionId: session.sessionId,
+      forceLocal: true,
+    });
     assert.equal(status.authenticated, true);
     assert.equal(status.planUsageEnabled, true);
     assert.equal(status.account.sub, 'user_123');

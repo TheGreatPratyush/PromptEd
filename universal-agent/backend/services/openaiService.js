@@ -41,11 +41,16 @@ function hasPlanUsageScope(scopes) {
  * Initiates a new OpenAI OAuth flow, reusing any saved issued clientId.
  */
 async function initiateOAuth(options = {}) {
-  const baseDir = options.baseDir;
-  const existingAccount = credentialStore.getActiveAccount(baseDir);
-  const expectedClientId = existingAccount?.clientId || null;
+  const { baseDir, sessionId: requestedSessionId, forceLocal } = options;
+  const existingSession = requestedSessionId
+    ? await credentialStore.getSession(requestedSessionId, { baseDir, forceLocal })
+    : await credentialStore.getLocalDevFallbackSession({ baseDir, forceLocal });
+
+  const expectedClientId = existingSession?.clientId || null;
+  const sessionId = requestedSessionId || credentialStore.generateSessionId();
 
   const values = generateOAuthValues(expectedClientId);
+  values.sessionId = sessionId;
   createPendingSession(values);
 
   const authorizationUrl = createAuthorizationUrl(values, expectedClientId);
@@ -54,6 +59,7 @@ async function initiateOAuth(options = {}) {
     success: true,
     message: 'Authorization URL generated.',
     authorizationUrl,
+    sessionId,
   };
 }
 
@@ -186,8 +192,9 @@ async function handleOAuthCallback(query, deps = {}) {
   const expiresInSec = Number(tokenData.expires_in) || 3600;
   const expiresAt = Date.now() + expiresInSec * 1000;
 
-  const saved = credentialStore.saveAccount(
+  const saved = await credentialStore.saveSession(
     {
+      sessionId: session.sessionId,
       sub: claims.sub,
       email: claims.email || null,
       clientId: issuedClientId,
@@ -198,11 +205,12 @@ async function handleOAuthCallback(query, deps = {}) {
       expiresAt,
       grantedScopes,
     },
-    baseDir
+    { baseDir, forceLocal: deps.forceLocal }
   );
 
   return {
     success: true,
+    sessionId: saved.sessionId,
     sub: saved.sub,
     email: saved.email,
     clientId: saved.clientId,
@@ -224,7 +232,7 @@ async function refreshAccessToken(account, deps = {}) {
     throw err;
   }
 
-  const lockKey = account.clientId;
+  const lockKey = account.sessionId || account.clientId;
   if (refreshLocks.has(lockKey)) {
     return refreshLocks.get(lockKey);
   }
@@ -255,7 +263,7 @@ async function refreshAccessToken(account, deps = {}) {
       }
 
       const expiresInSec = Number(data.expires_in) || 3600;
-      const updated = credentialStore.saveAccount(
+      const updated = await credentialStore.saveSession(
         {
           ...account,
           accessToken: data.access_token,
@@ -267,7 +275,7 @@ async function refreshAccessToken(account, deps = {}) {
             : account.grantedScopes,
           savedAt: new Date().toISOString(),
         },
-        baseDir
+        { baseDir, forceLocal: deps.forceLocal }
       );
 
       return updated;
@@ -280,11 +288,19 @@ async function refreshAccessToken(account, deps = {}) {
   return refreshPromise;
 }
 
+async function resolveSession(deps = {}) {
+  const { sessionId, baseDir, forceLocal } = deps;
+  if (sessionId) {
+    return credentialStore.getSession(sessionId, { baseDir, forceLocal });
+  }
+  return credentialStore.getLocalDevFallbackSession({ baseDir, forceLocal });
+}
+
 /**
  * Returns an active account with a valid (refreshed if needed) access token.
  */
 async function getValidAccount(deps = {}) {
-  const account = credentialStore.getActiveAccount(deps.baseDir);
+  const account = await resolveSession(deps);
   if (!account || !account.accessToken) {
     const err = new Error('Not connected. Please sign in with ChatGPT.');
     err.statusCode = 401;
@@ -301,8 +317,10 @@ async function getValidAccount(deps = {}) {
 /**
  * Returns sanitized authentication status for the frontend (never exposes tokens).
  */
-async function getAuthenticatedUser(baseDir) {
-  const account = credentialStore.getActiveAccount(baseDir);
+async function getAuthenticatedUser(deps = {}) {
+  const normalizedDeps =
+    typeof deps === 'string' ? { baseDir: deps } : deps;
+  const account = await resolveSession(normalizedDeps);
   if (!account) {
     return {
       authenticated: false,
@@ -529,10 +547,12 @@ async function sendMessageToGPT(message, model, deps = {}) {
 /**
  * Signs out the active account by removing its stored credentials.
  */
-async function logoutUser(baseDir) {
-  const account = credentialStore.getActiveAccount(baseDir);
-  if (account?.clientId) {
-    credentialStore.deleteAccount(account.clientId, baseDir);
+async function logoutUser(deps = {}) {
+  const normalizedDeps =
+    typeof deps === 'string' ? { baseDir: deps } : deps;
+  const account = await resolveSession(normalizedDeps);
+  if (account?.sessionId) {
+    await credentialStore.deleteSession(account.sessionId, normalizedDeps);
   }
   return {
     success: true,

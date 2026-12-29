@@ -1,12 +1,10 @@
 const openaiService = require('../services/openaiService');
 
-/**
- * GET /api/chat/models
- * Returns available models for the authenticated account.
- */
-async function getModels(_req, res, next) {
+async function getModels(req, res, next) {
   try {
-    const models = await openaiService.listModels();
+    const models = await openaiService.listModels({
+      sessionId: req.sessionId,
+    });
     res.json({
       success: true,
       models,
@@ -16,10 +14,6 @@ async function getModels(_req, res, next) {
   }
 }
 
-/**
- * POST /api/chat
- * Validates incoming message and model, then delegates to openaiService.
- */
 async function sendMessage(req, res, next) {
   try {
     const { message, model, history } = req.body || {};
@@ -32,6 +26,7 @@ async function sendMessage(req, res, next) {
     }
 
     const result = await openaiService.sendMessageToGPT(message.trim(), model, {
+      sessionId: req.sessionId,
       history: Array.isArray(history) ? history : [],
     });
     return res.json(result);

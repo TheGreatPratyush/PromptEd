@@ -1,29 +1,25 @@
 const open = require('open');
 const openaiService = require('../services/openaiService');
 
-/**
- * GET /api/auth/status
- * Returns current authentication status (without exposing tokens).
- */
-async function getStatus(_req, res, next) {
+async function getStatus(req, res, next) {
   try {
-    const status = await openaiService.getAuthenticatedUser();
+    const status = await openaiService.getAuthenticatedUser({
+      sessionId: req.sessionId,
+    });
     res.json(status);
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * GET /api/auth/openai
- * Initiates OpenAI OAuth flow and opens the authorization URL.
- */
-async function initiateOpenAIAuth(_req, res, next) {
+async function initiateOpenAIAuth(req, res, next) {
   try {
-    const result = await openaiService.initiateOAuth();
+    const result = await openaiService.initiateOAuth({
+      sessionId: req.sessionId,
+    });
     res.json(result);
 
-    if (result.authorizationUrl) {
+    if (result.authorizationUrl && process.env.NODE_ENV !== 'production') {
       open(result.authorizationUrl).catch((err) => {
         console.error('Could not open browser:', err.message);
       });
@@ -33,13 +29,11 @@ async function initiateOpenAIAuth(_req, res, next) {
   }
 }
 
-/**
- * POST /api/auth/logout
- * Clears stored credentials for the active account.
- */
-async function logout(_req, res, next) {
+async function logout(req, res, next) {
   try {
-    const result = await openaiService.logoutUser();
+    const result = await openaiService.logoutUser({
+      sessionId: req.sessionId,
+    });
     res.json(result);
   } catch (err) {
     next(err);

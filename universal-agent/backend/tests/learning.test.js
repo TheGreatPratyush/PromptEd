@@ -47,34 +47,36 @@ describe('AI Learning Layer', () => {
     assert.ok(res.transformedPrompt.includes('[Socratic Mode]'));
   });
 
-  it('5. Saves, lists, and deletes learning history sessions', () => {
+  it('5. Saves, lists, and deletes learning history sessions', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-learn-'));
-    const saved = historyStore.saveHistoryItem(
+    const saved = await historyStore.saveHistoryItem(
       {
         originalPrompt: 'Implement quicksort',
         transformedPrompt: '[Coding Mode]\n...',
         strategy: 'coding',
         messages: [{ role: 'user', content: 'Implement quicksort' }],
       },
+      'local',
       tmpDir
     );
 
-    const list = historyStore.listHistory(tmpDir);
+    const list = await historyStore.listHistory('local', tmpDir);
     assert.equal(list.length, 1);
     assert.equal(list[0].id, saved.id);
 
-    const deleted = historyStore.deleteHistoryItem(saved.id, tmpDir);
+    const deleted = await historyStore.deleteHistoryItem(saved.id, 'local', tmpDir);
     assert.equal(deleted, true);
-    assert.equal(historyStore.listHistory(tmpDir).length, 0);
+    assert.equal((await historyStore.listHistory('local', tmpDir)).length, 0);
   });
 
-  it('6. Persists and updates learning settings', () => {
+  it('6. Persists and updates learning settings', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-settings-'));
-    const initial = historyStore.getSettings(tmpDir);
+    const initial = await historyStore.getSettings('local', tmpDir);
     assert.equal(initial.learningModeDefault, true);
 
-    const updated = historyStore.updateSettings(
+    const updated = await historyStore.updateSettings(
       { defaultStrategy: 'socratic', promptPreview: false },
+      'local',
       tmpDir
     );
     assert.equal(updated.defaultStrategy, 'socratic');
@@ -83,7 +85,7 @@ describe('AI Learning Layer', () => {
 
   it('7. Preserves multi-turn conversation history in Responses API call', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-chat-ctx-'));
-    credentialStore.saveAccount(
+    const session = await credentialStore.saveSession(
       {
         sub: 'user_123',
         clientId: 'issued_client_123',
@@ -94,7 +96,7 @@ describe('AI Learning Layer', () => {
         expiresAt: Date.now() + 3600 * 1000,
         grantedScopes: ['openid', 'chatgpt.tokens.use.direct'],
       },
-      tmpDir
+      { baseDir: tmpDir, forceLocal: true }
     );
 
     const mockFetch = async (_url, options) => {
@@ -116,6 +118,8 @@ describe('AI Learning Layer', () => {
     const res = await openaiService.sendMessageToGPT('Give me a hint.', 'gpt-6-luna', {
       fetchImpl: mockFetch,
       baseDir: tmpDir,
+      sessionId: session.sessionId,
+      forceLocal: true,
       history: [
         { role: 'user', content: 'Teach me binary search' },
         { role: 'assistant', content: 'What is the midpoint?' },
@@ -128,7 +132,7 @@ describe('AI Learning Layer', () => {
 
   it('8. Enhances a prompt via Responses API without answering it', async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ua-enhance-'));
-    credentialStore.saveAccount(
+    const session = await credentialStore.saveSession(
       {
         sub: 'user_123',
         clientId: 'issued_client_123',
@@ -139,7 +143,7 @@ describe('AI Learning Layer', () => {
         expiresAt: Date.now() + 3600 * 1000,
         grantedScopes: ['openid', 'chatgpt.tokens.use.direct'],
       },
-      tmpDir
+      { baseDir: tmpDir, forceLocal: true }
     );
 
     const mockFetch = async (url) => {
@@ -163,7 +167,7 @@ describe('AI Learning Layer', () => {
 
     const res = await enhancePrompt(
       { prompt: 'Build a React dashboard.', targetProvider: 'gemini', strategy: 'auto' },
-      { fetchImpl: mockFetch, baseDir: tmpDir }
+      { fetchImpl: mockFetch, baseDir: tmpDir, sessionId: session.sessionId, forceLocal: true }
     );
 
     assert.equal(res.success, true);

@@ -7,23 +7,34 @@ const {
   ENHANCE_PROMPT,
 } = self.AILearningMessages;
 
-async function getBackendBaseUrl() {
-  const settings = await self.AILearningSettings.getSettings();
-  return (settings.backendUrl || 'http://localhost:3001').replace(/\/$/, '');
-}
-
 async function fetchBackend(path, options = {}) {
-  const baseUrl = await getBackendBaseUrl();
-  const response = await fetch(`${baseUrl}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  });
+  const settings = await self.AILearningSettings.getSettings();
+  const baseUrl = (settings.backendUrl || 'http://localhost:3001').replace(/\/$/, '');
+  const { sessionId } = await chrome.storage.local.get({ sessionId: null });
 
-  const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, status: response.status, data };
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+  if (sessionId) {
+    headers.Authorization = `Bearer ${sessionId}`;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+  try {
+    const response = await fetch(`${baseUrl}${path}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+
+    const data = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, data };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -46,7 +57,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === INITIATE_AUTH) {
     fetchBackend('/api/auth/openai')
-      .then((res) => {
+      .then(async (res) => {
+        if (res.ok && res.data?.sessionId) {
+          await chrome.storage.local.set({ sessionId: res.data.sessionId });
+        }
         if (res.ok && res.data?.authorizationUrl) {
           chrome.tabs.create({ url: res.data.authorizationUrl });
         }
@@ -63,7 +77,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === LOGOUT) {
     fetchBackend('/api/auth/logout', { method: 'POST' })
-      .then((res) => sendResponse({ success: res.ok, ...res.data }))
+      .then(async (res) => {
+        await chrome.storage.local.remove('sessionId');
+        sendResponse({ success: res.ok, ...res.data });
+      })
       .catch(() =>
         sendResponse({
           success: false,
