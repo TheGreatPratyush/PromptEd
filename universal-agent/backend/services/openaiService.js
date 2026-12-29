@@ -55,6 +55,12 @@ async function initiateOAuth(options = {}) {
 
   const authorizationUrl = createAuthorizationUrl(values, expectedClientId);
 
+  console.log('[OAuth] Initiation:', {
+    hasVerifier: Boolean(values.verifier),
+    redirectUri: values.redirectUri,
+    hasExpectedClientId: Boolean(expectedClientId),
+  });
+
   return {
     success: true,
     message: 'Authorization URL generated.',
@@ -112,8 +118,13 @@ async function exchangeAuthorizationCode(
   });
 
   const data = await response.json().catch(() => ({}));
+  console.log('[OAuth] Token exchange HTTP status:', response.status);
 
   if (!response.ok) {
+    console.error('[OAuth] Token exchange error:', {
+      error: data.error || 'unknown_error',
+      error_description: data.error_description || 'none',
+    });
     const errMsg =
       data.error_description || data.error || 'Authorization code exchange failed.';
     const error = new Error(errMsg);
@@ -137,12 +148,25 @@ async function handleOAuthCallback(query, deps = {}) {
 
   const { code, state, error, error_description, client_id } = query || {};
 
+  console.log('[OAuth] Callback received:', {
+    hasCode: Boolean(code),
+    hasState: Boolean(state),
+    hasClientId: Boolean(client_id),
+    hasError: Boolean(error),
+  });
+
   const session = validateAndConsumeSession(state);
+  console.log('[OAuth] State validation result:', { valid: Boolean(session) });
   if (!session) {
     const err = new Error('Invalid or expired OAuth state.');
     err.statusCode = 400;
     throw err;
   }
+
+  console.log('[OAuth] Session check:', {
+    hasVerifier: Boolean(session.verifier),
+    redirectUriMatch: (session.redirectUri || REDIRECT_URI) === REDIRECT_URI,
+  });
 
   if (error) {
     const err = new Error(
